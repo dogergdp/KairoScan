@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bannerBg" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.2" cy="0.2" r="0.6">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.85" cy="0.8" r="0.55">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bannerBg)"/>
+  <rect width="1200" height="675" fill="url(#glow1)"/>
+  <rect width="1200" height="675" fill="url(#glow2)"/>
+  <!-- Subtle decorative grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1">
+    <path d="M0 135H1200M0 270H1200M0 405H1200M0 540H1200"/>
+    <path d="M200 0V675M400 0V675M600 0V675M800 0V675M1000 0V675"/>
+  </g>
+  <!-- Center QR Emblem -->
+  <g transform="translate(520 220)" opacity="0.95">
+    <rect width="160" height="160" rx="34" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+    <rect x="30" y="30" width="40" height="40" rx="8" stroke="#FFFFFF" stroke-width="8"/>
+    <rect x="44" y="44" width="12" height="12" rx="2" fill="#FFFFFF"/>
+    <rect x="90" y="30" width="40" height="40" rx="8" stroke="#FFFFFF" stroke-width="8"/>
+    <rect x="104" y="44" width="12" height="12" rx="2" fill="#FFFFFF"/>
+    <rect x="30" y="90" width="40" height="40" rx="8" stroke="#FFFFFF" stroke-width="8"/>
+    <rect x="44" y="104" width="12" height="12" rx="2" fill="#FFFFFF"/>
+    <circle cx="110" cy="110" r="22" fill="#38BDF8"/>
+    <path d="M100 110.5L107 117.5L121 102.5" stroke="#0F172A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="600" y="440" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" letter-spacing="1">KairoScan</text>
+  <text x="600" y="478" text-anchor="middle" fill="#BAE6FD" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="500">Fast QR Registration &amp; Attendance Check-In</text>
+</svg>

@@ -1,0 +1,47 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    env_file:
+      - .env
+    environment:
+      PORT: 8080
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-kairoscan}
+      DB_USERNAME: ${DB_USERNAME:-kairoscan}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-in-env}
+      SOCKET_IO_HOST: 127.0.0.1
+      SOCKET_IO_PORT: 6002
+      SOCKET_IO_SERVER_URL: http://127.0.0.1:6002
+      RUN_MIGRATIONS: "true"
+      RUN_SCHEDULER: "true"
+    volumes:
+      - app_storage:/var/www/html/storage/app/public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-kairoscan}
+      POSTGRES_USER: ${DB_USERNAME:-kairoscan}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me-in-env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-kairoscan} -d ${DB_DATABASE:-kairoscan}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  app_storage:
+  pg_data:

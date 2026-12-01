@@ -1,0 +1,10 @@
+.idea/
+.vscode/sftp.json
+qr_event/RACE_CONDITION_ANALYSIS.md
+qr_event/RACE_CONDITION_FIXES.md
+.gitignore
+qr_event/RACE_CONDITION_REFERENCE.md
+qr_event/AGENTS.md
+qr_event/AGENTS.md
+qr_event/CLAUDE.md
+qr_event/GEMINI.md

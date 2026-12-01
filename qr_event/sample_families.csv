@@ -1,0 +1,6 @@
+first_name,last_name,contact_number,email,is_paid,amount_paid
+Alex,Rivera,09171234567,alex.rivera@example.com,yes,200
+Jamie,Santos,09175551234,jamie.santos@example.com,no,0
+Morgan,Cruz,09179998888,morgan.cruz@example.com,yes,200
+Taylor,Garcia,09172223333,taylor.garcia@example.com,no,0
+Jordan,Reyes,09173334444,jordan.reyes@example.com,yes,200
