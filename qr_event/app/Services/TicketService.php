@@ -269,7 +269,7 @@ class TicketService
     /**
      * Build a consistent serialized ticket payload for Inertia / JSON responses.
      */
-    public static function serializeTicket(Attendee $attendee, bool $includeQrPayload = true): array
+    public static function serializeTicket(Attendee $attendee, bool $includeQrPayload = true, bool $maskPii = false): array
     {
         $attendee->loadMissing('event');
         $event = $attendee->event;
@@ -289,8 +289,12 @@ class TicketService
             'first_name' => $attendee->guest_first_name,
             'last_name' => $attendee->guest_last_name,
             'full_name' => $attendee->guest_full_name,
-            'contact_number' => $attendee->guest_contact_number,
-            'email' => $attendee->email,
+            'contact_number' => $maskPii
+                ? self::maskContactNumber($attendee->guest_contact_number)
+                : $attendee->guest_contact_number,
+            'email' => $maskPii
+                ? self::maskEmail($attendee->email)
+                : $attendee->email,
             'is_attended' => (bool) $attendee->is_attended,
             'attended_time' => $attendee->attended_time?->toIso8601String(),
             'attended_time_formatted' => $attendee->attended_time?->format('M d, Y h:i A'),
@@ -315,6 +319,38 @@ class TicketService
                 'is_paid' => (bool) $event->is_paid,
             ] : null,
         ];
+    }
+
+    public static function maskContactNumber(?string $contact): ?string
+    {
+        $trimmed = trim((string) $contact);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $len = strlen($trimmed);
+        if ($len <= 4) {
+            return str_repeat('•', $len);
+        }
+
+        if ($len <= 7) {
+            return substr($trimmed, 0, 2).' ••• '.substr($trimmed, -2);
+        }
+
+        return substr($trimmed, 0, 4).' ••• '.substr($trimmed, -4);
+    }
+
+    public static function maskEmail(?string $email): ?string
+    {
+        $trimmed = trim((string) $email);
+        if ($trimmed === '' || ! str_contains($trimmed, '@')) {
+            return null;
+        }
+
+        [$local, $domain] = explode('@', $trimmed, 2);
+        $visible = strlen($local) <= 2 ? substr($local, 0, 1) : substr($local, 0, 2);
+
+        return $visible.'***@'.$domain;
     }
 
     private static function randomSegment(int $length): string

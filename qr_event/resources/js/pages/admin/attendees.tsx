@@ -1,5 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ScanLine, Trash2 } from 'lucide-react';
+import { AttendanceCounter } from '@/components/attendance-counter';
+import { useCounterStyle } from '@/hooks/useCounterStyle';
 import {
     DataTable,
     DataTableBody,
@@ -39,6 +41,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function AdminAttendees() {
     const { attendees, events = [], filters, userCapabilities } = usePage<any>().props;
+    const { style: counterStyle } = useCounterStyle();
     const rows: TicketRow[] = attendees?.data ?? [];
 
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
@@ -73,13 +76,27 @@ export default function AdminAttendees() {
                             Browse issued passes per event. Each pass is scoped exclusively to its event.
                         </p>
                     </div>
-                    <Link
-                        href="/admin/scanner"
-                        className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-                    >
-                        <ScanLine className="h-4 w-4" />
-                        Open QR Scanner
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                Passes
+                            </span>
+                            <AttendanceCounter
+                                value={Number(attendees?.total ?? rows.length)}
+                                style={counterStyle}
+                                minDigits={4}
+                                size="sm"
+                                ariaLabel={`${attendees?.total ?? rows.length} total event passes`}
+                            />
+                        </div>
+                        <Link
+                            href="/admin/scanner"
+                            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+                        >
+                            <ScanLine className="h-4 w-4" />
+                            Open QR Scanner
+                        </Link>
+                    </div>
                 </div>
 
                 <form onSubmit={handleSearch} className="flex flex-wrap gap-2 rounded-2xl bg-muted/40 p-4 dark:bg-card">

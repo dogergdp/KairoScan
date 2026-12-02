@@ -8,8 +8,11 @@ import {
     ChevronRight,
     Clock,
     ListTodo,
+    Monitor,
     Ticket,
 } from 'lucide-react';
+import { AttendanceCounter, CounterStyleSwitcher } from '@/components/attendance-counter';
+import { useCounterStyle } from '@/hooks/useCounterStyle';
 import { formatDateKey, formatTime12Hour, getDaysInMonth } from '@/utils/dateUtils';
 import { getEventsByDate, getNextEventTime, getUpcomingThisWeek } from '@/utils/eventUtils';
 import EventPerformance from './EventPerformance';
@@ -17,9 +20,15 @@ import type { DashboardProps } from '../types';
 
 export default function AdminView({ stats, reportEvents, activityLogs, events }: DashboardProps) {
     const [currentMonth, setCurrentMonth] = useState(new Date());
+    const { style: counterStyle, setStyle: setCounterStyle } = useCounterStyle();
     const recentActivityLogs = (activityLogs ?? []).slice(0, 10);
     const upcomingThisWeek = getUpcomingThisWeek(events ?? []);
     const nextEventTime = getNextEventTime(events ?? []);
+    const featuredTvEvent =
+        (events ?? []).find((e) => e.is_ongoing && !e.is_finished) ??
+        (events ?? []).find((e) => !e.is_finished) ??
+        (events ?? [])[0] ??
+        null;
 
     const transformedReportEvents = (reportEvents ?? []).map((event) => ({
         ...event,
@@ -38,7 +47,26 @@ export default function AdminView({ stats, reportEvents, activityLogs, events }:
                     <h2 className="mb-4 text-lg font-semibold text-foreground">Dashboard Overview</h2>
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                         <div className="flex flex-col lg:col-span-2">
-                            <h3 className="mb-4 text-base font-semibold text-foreground">Analytics</h3>
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-base font-semibold text-foreground">Analytics</h3>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <CounterStyleSwitcher
+                                        style={counterStyle}
+                                        onChange={setCounterStyle}
+                                        compact
+                                    />
+                                    {featuredTvEvent && (
+                                        <Link
+                                            href={`/events/${featuredTvEvent.id}/live-counter`}
+                                            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground transition hover:bg-primary/90"
+                                            title={`Open full-screen TV counter for ${featuredTvEvent.name}`}
+                                        >
+                                            <Monitor className="h-3 w-3" />
+                                            TV Display
+                                        </Link>
+                                    )}
+                                </div>
+                            </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="relative overflow-hidden rounded-lg bg-muted/50 p-4 dark:bg-card">
                                     <div className="flex h-full flex-col">
@@ -56,7 +84,15 @@ export default function AdminView({ stats, reportEvents, activityLogs, events }:
                                     <div className="flex h-full flex-col">
                                         <div className="flex-1">
                                             <p className="text-sm font-medium text-muted-foreground">Tickets Issued</p>
-                                            <p className="mt-2 text-5xl font-bold leading-none text-foreground">{stats.total_attendees}</p>
+                                            <div className="mt-2.5">
+                                                <AttendanceCounter
+                                                    value={stats.total_attendees}
+                                                    style={counterStyle}
+                                                    minDigits={4}
+                                                    size="md"
+                                                    ariaLabel={`${stats.total_attendees} tickets issued`}
+                                                />
+                                            </div>
                                         </div>
                                         <div className="pointer-events-none absolute -bottom-2 -right-2">
                                             <Ticket className="h-16 w-16 text-foreground/5" />
@@ -67,7 +103,16 @@ export default function AdminView({ stats, reportEvents, activityLogs, events }:
                                     <div className="flex h-full flex-col">
                                         <div className="flex-1">
                                             <p className="text-sm font-medium text-muted-foreground">Total Check-Ins</p>
-                                            <p className="mt-2 text-5xl font-bold leading-none text-foreground">{stats.total_attendances}</p>
+                                            <div className="mt-2.5">
+                                                <AttendanceCounter
+                                                    value={stats.total_attendances}
+                                                    style={counterStyle}
+                                                    minDigits={4}
+                                                    size="md"
+                                                    showLivePulse
+                                                    ariaLabel={`${stats.total_attendances} total check-ins`}
+                                                />
+                                            </div>
                                         </div>
                                         <div className="pointer-events-none absolute -bottom-2 -right-2">
                                             <CheckCircle className="h-16 w-16 text-foreground/5" />

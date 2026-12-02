@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendee;
 use App\Models\Event;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use App\Services\GuestImportService;
 use App\Services\LiveDashboardService;
 use Illuminate\Http\Request;
@@ -70,6 +71,9 @@ class ImportController extends Controller
 
         $request->validate([
             'file' => 'required|file|mimes:csv,txt',
+            'organizer_consent_confirmed' => 'accepted',
+        ], [
+            'organizer_consent_confirmed.accepted' => 'You must confirm that you have permission to upload these guests’ personal information.',
         ]);
 
         $file = $request->file('file');
@@ -155,6 +159,21 @@ class ImportController extends Controller
 
         if (empty($rows)) {
             return back()->with('error', 'No valid guest rows found in the CSV file.');
+        }
+
+        if (DemoGuard::enabled()) {
+            $maxCsvRows = (int) config('demo.max_csv_rows', 50);
+            if (count($rows) > $maxCsvRows) {
+                return back()->withErrors([
+                    'file' => sprintf('Demo mode allows at most %d rows per CSV upload.', $maxCsvRows),
+                ]);
+            }
+
+            if (DemoGuard::hasReachedGuestLimit($event, count($rows))) {
+                return back()->withErrors([
+                    'file' => sprintf('Demo mode allows at most %d total guests per event.', (int) config('demo.max_guests_per_event', 100)),
+                ]);
+            }
         }
 
         $service = new GuestImportService;

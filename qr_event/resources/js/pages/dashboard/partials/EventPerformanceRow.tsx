@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { io } from 'socket.io-client';
+import { AttendanceCounter } from '@/components/attendance-counter';
+import { useCounterStyle } from '@/hooks/useCounterStyle';
 
 export type PerformanceEvent = {
   id: number;
@@ -16,6 +18,7 @@ type EventPerformanceRowProps = {
 };
 
 export default function EventPerformanceRow({ reportEvents, currentEventId }: EventPerformanceRowProps) {
+  const { style: counterStyle } = useCounterStyle();
   const sortedEvents = useMemo(
     () => [...reportEvents].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
     [reportEvents],
@@ -89,38 +92,60 @@ export default function EventPerformanceRow({ reportEvents, currentEventId }: Ev
   }, [currentEventId]);
 
   const checkinPercent = stats.registered > 0 ? Math.round((stats.attended / stats.registered) * 100) : 0;
-  const ratioText = stats.registered > 0
-    ? `${stats.attended}/${stats.registered} (${checkinPercent}%)`
-    : `${stats.attended}/${stats.registered} (0%)`;
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-muted/40 p-4  dark:bg-card">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Event Performance</p>
-        <p className="text-lg font-bold text-foreground">{selectedEvent ? selectedEvent.name : 'No events yet'}</p>
+    <div className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-4 dark:bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Live Attendance</p>
+          <p className="text-lg font-bold text-foreground">{selectedEvent ? selectedEvent.name : 'No events yet'}</p>
+        </div>
+
+        {selectedEvent && (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Checked In
+              </span>
+              <AttendanceCounter
+                value={stats.attended}
+                style={counterStyle}
+                minDigits={4}
+                size="sm"
+                showLivePulse
+                ariaLabel={`${stats.attended} checked in`}
+              />
+            </div>
+
+            <span className="pt-4 text-sm font-semibold text-muted-foreground">/</span>
+
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Total Passes
+              </span>
+              <AttendanceCounter
+                value={stats.registered}
+                style={counterStyle}
+                minDigits={4}
+                size="sm"
+                ariaLabel={`${stats.registered} registered passes`}
+              />
+            </div>
+
+            <span className="mt-4 rounded-full bg-background px-3 py-1 text-xs font-bold tabular-nums text-foreground dark:bg-muted/60">
+              {checkinPercent}%
+            </span>
+          </div>
+        )}
       </div>
 
       {selectedEvent && (
-        <>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded bg-purple-600" />
-              Check-ins
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded bg-orange-600" />
-              Registered
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">{ratioText}</p>
-          <div className="relative mt-1 h-2 w-full overflow-hidden rounded-full bg-orange-100 dark:bg-[#242726]">
-            <div className="absolute inset-0 bg-orange-600" />
-            <div
-              className="absolute inset-y-0 left-0 bg-purple-600 transition-[width] duration-300"
-              style={{ width: `${checkinPercent}%` }}
-            />
-          </div>
-        </>
+        <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted dark:bg-[#242726]">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-foreground transition-[width] duration-300"
+            style={{ width: `${checkinPercent}%` }}
+          />
+        </div>
       )}
     </div>
   );

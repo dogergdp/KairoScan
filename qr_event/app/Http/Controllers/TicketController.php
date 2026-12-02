@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendee;
 use App\Models\Event;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use App\Services\LiveDashboardService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
@@ -94,7 +95,7 @@ class TicketController extends Controller
         $eventFinished = (bool) ($attendee->event?->is_finished ?? false);
 
         return Inertia::render('tickets/show', [
-            'ticket' => TicketService::serializeTicket($attendee, ! $eventFinished),
+            'ticket' => TicketService::serializeTicket($attendee, ! $eventFinished, ! $canManageTicket),
             'fromCheckin' => $request->boolean('checkin'),
             'hasVerifiedCheckinSession' => $this->hasVerifiedCheckinSession($request, (int) $attendee->event_id),
             'justRegistered' => $request->boolean('registered'),
@@ -145,6 +146,12 @@ class TicketController extends Controller
         if (! ($event->allow_self_registration ?? true)) {
             return back()->withErrors([
                 'event' => 'Self-registration is closed for this invite-only event. Please contact the organizer.',
+            ]);
+        }
+
+        if (DemoGuard::hasReachedGuestLimit($event, 1)) {
+            return back()->withErrors([
+                'event' => sprintf('Demo mode guest limit reached (%d guests per event).', (int) config('demo.max_guests_per_event', 100)),
             ]);
         }
 
@@ -200,19 +207,9 @@ class TicketController extends Controller
         });
 
         if ($wasExisting) {
-            if (
-                ($event->checkin_mode ?? Event::CHECKIN_MODE_QR_TICKET) === Event::CHECKIN_MODE_CODE_ENTRY
-                && ! empty($validated['qr_token'])
-            ) {
-                return redirect()
-                    ->route('qr.view', ['token' => $validated['qr_token']])
-                    ->with('issued_passcode', $attendee->ticket_code)
-                    ->with('success', "You're already registered! Your pass code is {$attendee->ticket_code}. Enter it below to confirm your attendance.");
-            }
-
-            return redirect()
-                ->route('tickets.pass', ['token' => $attendee->ensurePassToken()])
-                ->with('success', 'You already have an event pass for this event.');
+            return back()->withErrors([
+                'event' => 'A registration already exists for these details in this event. Please use the pass code issued to you, or contact the event organizer if you need help recovering it.',
+            ]);
         }
 
         ActivityLogger::log(

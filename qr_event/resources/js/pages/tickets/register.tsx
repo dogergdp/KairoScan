@@ -184,7 +184,15 @@ export default function TicketRegister({
                                         required
                                     />
                                     <span>
-                                        I consent to my details being used solely for this event pass and attendance check-in. No account will be created.
+                                        I consent to my details being used solely for this event pass and attendance check-in, in accordance with the{' '}
+                                        <Link href="/privacy" className="font-semibold text-foreground underline underline-offset-2">
+                                            Privacy Policy
+                                        </Link>{' '}
+                                        and{' '}
+                                        <Link href="/terms" className="font-semibold text-foreground underline underline-offset-2">
+                                            Terms of Service
+                                        </Link>
+                                        . No account will be created.
                                     </span>
                                 </label>
                                 <InputError message={errors.data_privacy_consent} />

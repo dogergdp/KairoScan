@@ -169,6 +169,8 @@ test('regular admins can create their own staff and scanners but cannot create a
             'contact_number' => '09176665555',
             'email' => 'gate.scanner@example.com',
             'role' => 'scanner',
+            'password' => 'StrongPass123!',
+            'password_confirmation' => 'StrongPass123!',
         ])
         ->assertRedirect(route('admin.admin-accounts.index'));
 
@@ -184,6 +186,8 @@ test('regular admins can create their own staff and scanners but cannot create a
             'contact_number' => '09176665556',
             'email' => 'rogue.admin@example.com',
             'role' => 'admin-payment',
+            'password' => 'StrongPass123!',
+            'password_confirmation' => 'StrongPass123!',
         ])
         ->assertSessionHasErrors('role');
 

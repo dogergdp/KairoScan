@@ -1,10 +1,10 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     browserSupportsWebAuthn,
     startAuthentication,
     WebAuthnError,
 } from '@simplewebauthn/browser';
-import { Fingerprint } from 'lucide-react';
+import { Fingerprint, ScanLine, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -14,17 +14,49 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthCardLayout from '@/layouts/auth/auth-card-layout';
 
-const getCsrfToken = () =>
-    document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+const getXsrfHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+
+    const cookieMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    if (cookieMatch?.[1]) {
+        headers['X-XSRF-TOKEN'] = decodeURIComponent(cookieMatch[1]);
+    } else {
+        const metaToken =
+            document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+        if (metaToken) {
+            headers['X-CSRF-TOKEN'] = metaToken;
+        }
+    }
+
+    return headers;
+};
 
 export default function AdminLogin() {
+    const { demoMode } = usePage().props as {
+        demoMode?: { enabled?: boolean; resetHours?: number };
+    };
     const [passkeyBusy, setPasskeyBusy] = useState(false);
+    const [demoBusy, setDemoBusy] = useState<'admin' | 'scanner' | null>(null);
     const [passkeyError, setPasskeyError] = useState<string | null>(null);
     const { data, setData, post, processing, errors } = useForm({
         email: '',
         password: '',
         admin_login: '1',
     });
+
+    const handleDemoLogin = (persona: 'admin' | 'scanner') => {
+        setDemoBusy(persona);
+        router.post(
+            '/admin/demo-login',
+            { persona },
+            {
+                onFinish: () => setDemoBusy(null),
+            },
+        );
+    };
 
     const webAuthnSupported =
         typeof window !== 'undefined' && browserSupportsWebAuthn();
@@ -42,10 +74,7 @@ export default function AdminLogin() {
         try {
             const optionsRes = await fetch('/passkeys/authentication-options', {
                 method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
+                headers: getXsrfHeaders(),
                 credentials: 'same-origin',
             });
 
@@ -59,9 +88,8 @@ export default function AdminLogin() {
             const authRes = await fetch('/passkeys/authenticate', {
                 method: 'POST',
                 headers: {
+                    ...getXsrfHeaders(),
                     'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
                 },
                 credentials: 'same-origin',
                 body: JSON.stringify({
@@ -190,6 +218,39 @@ export default function AdminLogin() {
                         </>
                     )}
 
+                    {demoMode?.enabled && (
+                        <div className="space-y-2.5 rounded-2xl bg-muted/50 p-4 dark:bg-muted/30">
+                            <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                Instant Live Demo
+                            </p>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={processing || passkeyBusy || demoBusy !== null}
+                                    onClick={() => handleDemoLogin('admin')}
+                                    className="w-full gap-1.5 text-xs"
+                                >
+                                    <ShieldCheck className="h-3.5 w-3.5" />
+                                    {demoBusy === 'admin' ? 'Signing in...' : 'Demo Admin'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled={processing || passkeyBusy || demoBusy !== null}
+                                    onClick={() => handleDemoLogin('scanner')}
+                                    className="w-full gap-1.5 text-xs"
+                                >
+                                    <ScanLine className="h-3.5 w-3.5" />
+                                    {demoBusy === 'scanner' ? 'Signing in...' : 'Demo Scanner'}
+                                </Button>
+                            </div>
+                            <p className="text-center text-[11px] text-muted-foreground">
+                                Sample data resets automatically every {demoMode.resetHours ?? 2} hours.
+                            </p>
+                        </div>
+                    )}
+
                     {processing && (
                         <div className="text-center text-sm text-muted-foreground mt-2">
                             Authenticating your credentials...
@@ -197,11 +258,22 @@ export default function AdminLogin() {
                     )}
                 </div>
 
-                <div className="text-center text-sm text-muted-foreground">
-                    Looking for your event pass?{' '}
-                    <TextLink href="/scan">
-                        Scan QR or Open Pass
-                    </TextLink>
+                <div className="space-y-2 text-center text-sm text-muted-foreground">
+                    <div>
+                        Looking for your event pass?{' '}
+                        <TextLink href="/scan">
+                            Scan QR or Open Pass
+                        </TextLink>
+                    </div>
+                    <div className="flex items-center justify-center gap-3 text-xs">
+                        <Link href="/privacy" className="hover:text-foreground hover:underline">
+                            Privacy Policy
+                        </Link>
+                        <span>&bull;</span>
+                        <Link href="/terms" className="hover:text-foreground hover:underline">
+                            Terms of Service
+                        </Link>
+                    </div>
                 </div>
             </form>
         </AuthCardLayout>

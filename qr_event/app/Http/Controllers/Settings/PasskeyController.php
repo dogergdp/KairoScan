@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class PasskeyController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        DemoGuard::abortIfProtectedUser($user, 'Passkey registration is disabled for shared demo accounts.');
 
         $action = Config::getAction(
             'generate_passkey_register_options',
@@ -72,6 +74,8 @@ class PasskeyController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        DemoGuard::abortIfProtectedUser($request->user(), 'Passkey registration is disabled for shared demo accounts.');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'passkey' => ['required', 'json'],

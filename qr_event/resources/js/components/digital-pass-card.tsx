@@ -236,6 +236,9 @@ export function DigitalPassCard({
                                             ₱{amountPaid ?? 0}
                                             {paymentType ? ` • ${paymentType}` : ''}
                                         </p>
+                                        <p className="mt-0.5 text-[10px] text-muted-foreground/80">
+                                            Admission status only — not an official receipt.
+                                        </p>
                                     </div>
                                 </div>
                                 <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-xs font-bold text-white">

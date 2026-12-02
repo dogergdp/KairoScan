@@ -6,6 +6,7 @@ use App\Models\Attendee;
 use App\Models\Event;
 use App\Models\QrCode;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use App\Services\LiveDashboardService;
 use App\Services\TicketService;
 use Carbon\Carbon;
@@ -133,6 +134,39 @@ class EventController extends Controller
         ]);
     }
 
+    public function liveCounter(Request $request, Event $event): InertiaResponse
+    {
+        $user = $request->user();
+        abort_unless($user?->canAccessEvent($event), 403, 'You do not have permission to view the live counter for this event.');
+
+        $totalRegistered = $event->attendees()->count();
+        $totalAttended = $event->attendees()->where('is_attended', true)->count();
+
+        $accessibleEvents = Event::query()
+            ->accessibleBy($user)
+            ->orderByDesc('is_ongoing')
+            ->orderByDesc('date')
+            ->get(['id', 'name', 'is_ongoing', 'is_finished']);
+
+        return Inertia::render('events/live-counter', [
+            'event' => [
+                'id' => $event->id,
+                'name' => $event->name,
+                'date' => $event->date,
+                'start_time' => $event->start_time,
+                'end_time' => $event->end_time,
+                'location' => $event->location,
+                'is_ongoing' => (bool) $event->is_ongoing,
+                'is_finished' => (bool) $event->is_finished,
+            ],
+            'stats' => [
+                'total_registered' => $totalRegistered,
+                'total_attended' => $totalAttended,
+            ],
+            'accessibleEvents' => $accessibleEvents,
+        ]);
+    }
+
     public function create(Request $request): InertiaResponse
     {
         abort_unless($request->user()?->canCreateEvents(), 403, 'Only admins and super admins can create events.');
@@ -143,6 +177,12 @@ class EventController extends Controller
     public function store(Request $request): RedirectResponse
     {
         abort_unless($request->user()?->canCreateEvents(), 403, 'Only admins and super admins can create events.');
+
+        if (DemoGuard::hasReachedEventLimit()) {
+            return back()->withErrors([
+                'name' => sprintf('Demo mode limit reached (max %d events). Please delete an existing demo event or wait for the automatic reset.', (int) config('demo.max_events', 10)),
+            ])->withInput();
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:128'],
@@ -187,6 +227,12 @@ class EventController extends Controller
         }
 
         if ($request->hasFile('banner_image')) {
+            if (! DemoGuard::allowsBannerUploads()) {
+                return back()->withErrors([
+                    'banner_image' => 'Custom banner uploads are disabled in Demo Mode. Leave blank to use the default banner.',
+                ])->withInput();
+            }
+
             $validated['banner_image'] = $request->file('banner_image')->store('events', Event::bannerDisk());
         }
         $validated['is_finished'] = $validated['is_finished'] ?? false;
@@ -282,6 +328,12 @@ class EventController extends Controller
         $validated['end_time'] = ! empty($validated['end_time']) ? $validated['end_time'] : null;
 
         if ($request->hasFile('banner_image')) {
+            if (! DemoGuard::allowsBannerUploads()) {
+                return back()->withErrors([
+                    'banner_image' => 'Custom banner uploads are disabled in Demo Mode.',
+                ])->withInput();
+            }
+
             $disk = Event::bannerDisk();
             if ($event->banner_image) {
                 Storage::disk($disk)->delete($event->banner_image);

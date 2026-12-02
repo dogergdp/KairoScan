@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Download, Info, ScanLine, Upload } from 'lucide-react';
+import { Download, Info, Monitor, ScanLine, Upload } from 'lucide-react';
 import EventPerformanceRow, { PerformanceEvent } from '@/pages/dashboard/partials/EventPerformanceRow';
 
 interface ActionHeaderProps {
@@ -27,6 +27,15 @@ export function ActionHeader({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                        href={`/events/${eventId}/live-counter`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-background px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-muted dark:bg-muted/60 dark:hover:bg-muted"
+                        title="Open full-screen TV counter display"
+                    >
+                        <Monitor className="h-3.5 w-3.5" />
+                        TV Counter
+                    </Link>
+
                     <Link
                         href={`/events/${eventId}`}
                         className="inline-flex items-center gap-1.5 rounded-full bg-background px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-muted dark:bg-muted/60 dark:hover:bg-muted"

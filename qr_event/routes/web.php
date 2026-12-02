@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AttendeeController as AdminAttendeeController;
 use App\Http\Controllers\Admin\EventPerformanceController;
 use App\Http\Controllers\Admin\ImportController as AdminImportController;
 use App\Http\Controllers\Admin\LogController as AdminLogController;
+use App\Http\Controllers\Auth\DemoAuthController;
 use App\Http\Controllers\Auth\PasskeyAuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
@@ -17,6 +18,15 @@ use Inertia\Inertia;
 // Public Welcome Screen & QR Scanner (no user accounts required)
 Route::get('/', fn () => Inertia::render('welcome'))->name('home');
 Route::get('scan', fn () => Inertia::render('scan'))->name('scan');
+Route::get('privacy', fn () => Inertia::render('legal/privacy', [
+    'appName' => config('app.name', 'KairoScan'),
+    'privacyEmail' => config('app.privacy_contact_email', 'privacy@kairoscan.app'),
+    'retentionDays' => (int) config('app.attendee_pii_retention_days', 30),
+]))->name('legal.privacy');
+Route::get('terms', fn () => Inertia::render('legal/terms', [
+    'appName' => config('app.name', 'KairoScan'),
+    'privacyEmail' => config('app.privacy_contact_email', 'privacy@kairoscan.app'),
+]))->name('legal.terms');
 
 Route::get('ticket', fn () => redirect()->route('scan'))->name('tickets.index');
 Route::post('ticket/lookup', [TicketController::class, 'lookup'])
@@ -63,6 +73,11 @@ Route::get('admin', function (\Illuminate\Http\Request $request) {
 
     return redirect()->route('admin.login');
 })->name('admin.index');
+
+// One-click Demo Login (strictly returns 404 unless APP_DEMO_MODE=true)
+Route::post('admin/demo-login', [DemoAuthController::class, 'login'])
+    ->middleware('throttle:passkey-auth')
+    ->name('admin.demo-login');
 
 // Admin-only authentication
 Route::middleware('guest')->group(function () {
@@ -158,6 +173,7 @@ Route::middleware(['auth', 'admin'])->prefix('events')->name('events.')->group(f
         ->name('attendees.import-guests');
     Route::get('{event}/edit', [EventController::class, 'edit'])->name('edit');
     Route::get('{event}/qr-display', [EventController::class, 'qrDisplay'])->name('qr-display');
+    Route::get('{event}/live-counter', [EventController::class, 'liveCounter'])->name('live-counter');
     Route::put('{event}', [EventController::class, 'update'])
         ->middleware('throttle:admin-writes')
         ->name('update');

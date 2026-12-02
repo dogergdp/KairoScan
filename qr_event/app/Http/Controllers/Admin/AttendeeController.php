@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendee;
 use App\Models\Event;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use App\Services\LiveDashboardService;
 use App\Services\TicketService;
 use Carbon\Carbon;
@@ -102,6 +103,12 @@ class AttendeeController extends Controller
 
         $event = Event::query()->findOrFail($validated['event_id']);
         abort_unless($request->user()->canAccessEvent($event), 403, 'Unauthorized. You do not have permission to add guests to this event.');
+
+        if (DemoGuard::hasReachedGuestLimit($event, 1)) {
+            return back()->withErrors([
+                'event_id' => sprintf('Demo mode guest limit reached (%d guests per event).', (int) config('demo.max_guests_per_event', 100)),
+            ]);
+        }
         $isPaidEvent = (bool) $event->is_paid;
 
         $isPaidValue = $isPaidEvent && (bool) ($validated['is_paid'] ?? false);
@@ -138,7 +145,7 @@ class AttendeeController extends Controller
             'amount_paid' => $isPaidEvent && $isPaid ? $amountPaid : null,
             'payment_type' => $isPaidEvent ? ($validated['payment_type'] ?? null) : null,
             'payment_remarks' => $isPaidEvent ? ($validated['payment_remarks'] ?? null) : null,
-            'data_privacy_consent' => true,
+            'data_privacy_consent' => false,
         ]);
 
         ActivityLogger::log(

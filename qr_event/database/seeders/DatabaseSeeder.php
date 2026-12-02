@@ -62,6 +62,7 @@ class DatabaseSeeder extends Seeder
             $userAdmin = User::updateOrCreate(
                 ['contact_number' => $staff['contact']],
                 [
+                    'owner_admin_id' => $paymentAdmin->id,
                     'first_name' => $staff['first'],
                     'last_name' => $staff['last'],
                     'email' => $staff['email'],
@@ -71,10 +72,24 @@ class DatabaseSeeder extends Seeder
             $userAdmin->roles()->sync([$userAdminRole->id]);
         }
 
+        // Dedicated QR Scanner Account - Check-in scanner only, assigned to Demo Admin
+        $scannerAccount = User::updateOrCreate(
+            ['contact_number' => '09000000005'],
+            [
+                'owner_admin_id' => $paymentAdmin->id,
+                'first_name' => 'Gate',
+                'last_name' => 'Scanner',
+                'email' => 'scanner@eventqr.demo',
+                'password' => Hash::make($adminPassword),
+            ]
+        );
+        $scannerAccount->roles()->sync([$scannerRole->id]);
+
         // Sample Event 1: Encrypted QR Ticket Image mode (Default)
         $qrTicketEvent = Event::firstOrCreate(
             ['name' => 'Community Tech Summit 2026'],
             [
+                'created_by' => $paymentAdmin->id,
                 'date' => now()->toDateString(),
                 'start_time' => '09:00',
                 'end_time' => '17:00',
@@ -91,13 +106,15 @@ class DatabaseSeeder extends Seeder
         $codeCheckinEvent = Event::firstOrCreate(
             ['name' => 'Annual Workshop Series 2026'],
             [
+                'created_by' => $paymentAdmin->id,
                 'date' => now()->addDays(7)->toDateString(),
                 'start_time' => '13:00',
                 'end_time' => '18:00',
                 'location' => 'Auditorium B',
                 'description' => 'Guests scan the Event Check-In QR and type their special temporary ticket code.',
-                'is_ongoing' => false,
+                'is_ongoing' => true,
                 'is_finished' => false,
+                'is_paid' => false,
                 'checkin_mode' => Event::CHECKIN_MODE_CODE_ENTRY,
             ]
         );

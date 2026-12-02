@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\DemoGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -110,6 +111,7 @@ class AdminAccountController extends Controller
         abort_unless($actor?->canManageStaffAccounts(), 403, 'You do not have permission to edit accounts.');
         $this->authorizeTargetAccount($actor, $admin);
         abort_if($admin->isSuperAdmin(), 403, 'Cannot edit super admin accounts.');
+        DemoGuard::abortIfProtectedUser($admin, 'Shared demo accounts cannot be modified in Demo Mode.');
 
         $isSuperAdmin = $actor->isSuperAdmin();
         $allowedRoles = $isSuperAdmin
@@ -123,7 +125,7 @@ class AdminAccountController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin->id)],
             'role' => ['required', Rule::in($allowedRoles)],
             'owner_admin_id' => ['nullable', 'integer', 'exists:users,id'],
-            'password' => ['nullable', 'string', 'min:4', 'confirmed'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
         $ownerAdminId = $this->resolveOwnerAdminId($actor, $validated['role'], $validated['owner_admin_id'] ?? null);
@@ -172,10 +174,9 @@ class AdminAccountController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'role' => ['required', Rule::in($allowedRoles)],
             'owner_admin_id' => ['nullable', 'integer', 'exists:users,id'],
-            'password' => ['nullable', 'string', 'min:4', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $password = $validated['password'] ?? $validated['contact_number'];
         $ownerAdminId = $this->resolveOwnerAdminId($actor, $validated['role'], $validated['owner_admin_id'] ?? null);
 
         $user = User::query()->create([
@@ -184,7 +185,7 @@ class AdminAccountController extends Controller
             'last_name' => $validated['last_name'],
             'contact_number' => $validated['contact_number'],
             'email' => $validated['email'],
-            'password' => bcrypt($password),
+            'password' => bcrypt($validated['password']),
         ]);
 
         $roleModel = Role::query()->firstOrCreate(['name' => $validated['role']]);

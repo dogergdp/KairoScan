@@ -41,8 +41,25 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const getCsrfToken = () =>
-    document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+const getXsrfHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+
+    const cookieMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    if (cookieMatch?.[1]) {
+        headers['X-XSRF-TOKEN'] = decodeURIComponent(cookieMatch[1]);
+    } else {
+        const metaToken =
+            document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+        if (metaToken) {
+            headers['X-CSRF-TOKEN'] = metaToken;
+        }
+    }
+
+    return headers;
+};
 
 export default function PasskeysSettings({ passkeys = [] }: PasskeysPageProps) {
     const [passkeyName, setPasskeyName] = useState('');
@@ -67,15 +84,24 @@ export default function PasskeysSettings({ passkeys = [] }: PasskeysPageProps) {
         try {
             const optionsRes = await fetch('/settings/passkeys/options', {
                 method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
+                headers: getXsrfHeaders(),
                 credentials: 'same-origin',
             });
 
             if (!optionsRes.ok) {
-                throw new Error('Could not start passkey registration. Please try again.');
+                let serverMessage = 'Could not start passkey registration. Please try again.';
+                try {
+                    const errJson = await optionsRes.json();
+                    if (errJson?.message) {
+                        serverMessage = errJson.message;
+                    }
+                } catch {
+                    // non-JSON response
+                }
+                if (optionsRes.status === 419) {
+                    serverMessage = 'Your session token expired. Please refresh the page and try again.';
+                }
+                throw new Error(serverMessage);
             }
 
             const optionsJSON = await optionsRes.json();
@@ -84,9 +110,8 @@ export default function PasskeysSettings({ passkeys = [] }: PasskeysPageProps) {
             const storeRes = await fetch('/settings/passkeys', {
                 method: 'POST',
                 headers: {
+                    ...getXsrfHeaders(),
                     'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
                 },
                 credentials: 'same-origin',
                 body: JSON.stringify({

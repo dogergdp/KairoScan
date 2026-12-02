@@ -123,4 +123,8 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'privacy_contact_email' => env('PRIVACY_CONTACT_EMAIL', 'privacy@kairoscan.app'),
+
+    'attendee_pii_retention_days' => (int) env('ATTENDEE_PII_RETENTION_DAYS', 30),
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\DemoGuard;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -60,6 +61,11 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'issued_passcode' => fn () => $request->session()->get('issued_passcode'),
+            ],
+            'demoMode' => [
+                'enabled' => DemoGuard::enabled(),
+                'resetHours' => (int) config('demo.reset_interval_hours', 2),
+                'allowBannerUploads' => DemoGuard::allowsBannerUploads(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

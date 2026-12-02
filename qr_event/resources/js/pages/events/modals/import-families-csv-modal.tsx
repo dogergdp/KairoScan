@@ -23,6 +23,7 @@ export default function ImportFamiliesCsvModal({
     onClose,
 }: ImportGuestsCsvModalProps) {
     const [file, setFile] = useState<File | null>(null);
+    const [organizerConsentConfirmed, setOrganizerConsentConfirmed] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -45,16 +46,28 @@ export default function ImportFamiliesCsvModal({
             return;
         }
 
+        if (!organizerConsentConfirmed) {
+            setError('Please confirm you have permission to upload these guests’ information.');
+            return;
+        }
+
         setIsImporting(true);
         ImportService.importGuestsCSV(event.id, file, {
+            organizerConsentConfirmed,
             onSuccess: () => {
                 setFile(null);
+                setOrganizerConsentConfirmed(false);
                 setError(null);
                 setIsImporting(false);
                 onClose();
             },
             onError: (errors: any) => {
-                const fileError = errors.file?.[0] || errors?.file || 'Import failed. Please check your CSV file.';
+                const fileError =
+                    errors.file?.[0] ||
+                    errors?.file ||
+                    errors.organizer_consent_confirmed?.[0] ||
+                    errors?.organizer_consent_confirmed ||
+                    'Import failed. Please check your CSV file.';
                 setError(Array.isArray(fileError) ? fileError.join(', ') : String(fileError));
                 setIsImporting(false);
             },
@@ -119,6 +132,21 @@ export default function ImportFamiliesCsvModal({
                         </label>
                     </div>
 
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
+                        <input
+                            type="checkbox"
+                            checked={organizerConsentConfirmed}
+                            onChange={(e) => {
+                                setOrganizerConsentConfirmed(e.target.checked);
+                                if (e.target.checked) setError(null);
+                            }}
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                        />
+                        <span>
+                            I confirm that I have lawful permission / consent from the guests in this CSV to upload their personal details for event pass issuance and check-in.
+                        </span>
+                    </label>
+
                     {error && (
                         <div className="rounded-xl bg-destructive/10 p-3 text-xs font-medium text-destructive">
                             {error}
@@ -133,7 +161,7 @@ export default function ImportFamiliesCsvModal({
                     <Button
                         type="button"
                         onClick={handleImport}
-                        disabled={!file || isImporting}
+                        disabled={!file || !organizerConsentConfirmed || isImporting}
                     >
                         {isImporting ? 'Importing...' : 'Import Guests'}
                     </Button>

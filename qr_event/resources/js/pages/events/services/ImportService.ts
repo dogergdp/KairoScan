@@ -5,12 +5,16 @@ export const ImportService = {
         eventId: number,
         file: File,
         options: {
+            organizerConsentConfirmed?: boolean;
             onSuccess?: () => void;
             onError?: (errors: any) => void;
         } = {},
     ) => {
         const formData = new FormData();
         formData.append('file', file);
+        if (options.organizerConsentConfirmed) {
+            formData.append('organizer_consent_confirmed', '1');
+        }
 
         return router.post(
             `/events/${eventId}/attendees/import-guests`,

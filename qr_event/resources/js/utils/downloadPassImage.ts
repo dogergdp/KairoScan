@@ -546,7 +546,7 @@ export async function downloadConsistentPassImage(
 
     // Payment Cleared Box (only on Paid Events when Paid — matches DigitalPassCard)
     if (data.isPaidEvent && data.isPaid) {
-        const payBoxH = 92;
+        const payBoxH = 108;
         ctx.fillStyle = palette.paidBg;
         ctx.beginPath();
         ctx.roundRect(rightX, cursorY, rightWidth, payBoxH, 28);
@@ -556,14 +556,22 @@ export async function downloadConsistentPassImage(
 
         ctx.fillStyle = palette.textPrimary;
         ctx.font = '700 23px system-ui, -apple-system, sans-serif';
-        ctx.fillText('Payment Cleared', rightX + 68, cursorY + 42);
+        ctx.fillText('Payment Cleared', rightX + 68, cursorY + 38);
 
         ctx.fillStyle = palette.textMuted;
-        ctx.font = '500 19px system-ui, -apple-system, sans-serif';
+        ctx.font = '500 18px system-ui, -apple-system, sans-serif';
         ctx.fillText(
             `₱${data.amountPaid ?? 0}${data.paymentType ? ` • ${data.paymentType}` : ''}`,
             rightX + 68,
-            cursorY + 72,
+            cursorY + 66,
+        );
+
+        ctx.fillStyle = palette.textMuted;
+        ctx.font = '500 15px system-ui, -apple-system, sans-serif';
+        ctx.fillText(
+            'Admission status only — not an official receipt.',
+            rightX + 68,
+            cursorY + 92,
         );
 
         const paidW = 104;
@@ -582,7 +590,7 @@ export async function downloadConsistentPassImage(
         ctx.fillText('Paid', paidX + paidW / 2, paidY + 25);
         ctx.textAlign = 'left';
 
-        cursorY += payBoxH + 26;
+        cursorY += payBoxH + 24;
     }
 
     // Bottom Rounded Footer Box (matches DigitalPassCard — green Attendance Confirmed OR Entrance Instructions)

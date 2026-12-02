@@ -11,3 +11,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('qr:deactivate-expired')->everyMinute();
 Schedule::command('model:prune', ['--model' => [ActivityLog::class]])->daily();
+Schedule::command('attendees:anonymize-finished')->daily();
+
+if (config('demo.enabled')) {
+    Schedule::command('demo:reset')->everyTwoHours();
+}

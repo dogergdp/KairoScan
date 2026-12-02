@@ -44,7 +44,8 @@ class GuestImportService
             $attendee->email = $row['email'] ?? $attendee->email;
             $attendee->is_paid = ! (bool) $event->is_paid || (bool) ($row['is_paid'] ?? $attendee->is_paid ?? false);
             $attendee->amount_paid = $row['amount_paid'] ?? ($attendee->is_paid ? $attendee->amount_paid : null);
-            $attendee->data_privacy_consent = true;
+            // Do not fabricate guest privacy consent on bulk imports; preserve existing consent if already given.
+            $attendee->data_privacy_consent = (bool) ($attendee->data_privacy_consent ?? false);
             $attendee->save();
 
             $count++;

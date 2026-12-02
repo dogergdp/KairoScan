@@ -352,17 +352,19 @@ export default function AdminAccountsIndex() {
                 )}
 
                 <div className="space-y-1 md:col-span-2">
-                  <label className="text-sm font-medium text-foreground">Password (optional)</label>
+                  <label className="text-sm font-medium text-foreground">Password</label>
                   <input
                     type="password"
+                    minLength={8}
+                    required
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={data.password}
                     onChange={(e) => setData('password', e.target.value)}
-                    placeholder="Defaults to contact number if left blank"
+                    placeholder="Minimum 8 characters"
                   />
                   {errors.password && <p className="text-xs text-red-500">{errors.password}</p>}
                   <p className="text-[11px] text-muted-foreground">
-                    If left blank, password will default to the contact number.
+                    Use a strong password of at least 8 characters.
                   </p>
                 </div>
 
@@ -370,10 +372,12 @@ export default function AdminAccountsIndex() {
                   <label className="text-sm font-medium text-foreground">Confirm Password</label>
                   <input
                     type="password"
+                    minLength={8}
+                    required
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={data.password_confirmation}
                     onChange={(e) => setData('password_confirmation', e.target.value)}
-                    placeholder="Match password if set"
+                    placeholder="Re-enter password"
                   />
                 </div>
               </div>
@@ -506,10 +510,11 @@ export default function AdminAccountsIndex() {
                   <label className="text-sm font-medium text-foreground">Password (optional)</label>
                   <input
                     type="password"
+                    minLength={8}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={editData.password}
                     onChange={(e) => setEditData('password', e.target.value)}
-                    placeholder="Leave blank to keep current password"
+                    placeholder="Leave blank to keep current password (min 8 chars)"
                   />
                   {editErrors.password && <p className="text-xs text-red-500">{editErrors.password}</p>}
                   <p className="text-[11px] text-muted-foreground">Leave blank to keep the current password.</p>
