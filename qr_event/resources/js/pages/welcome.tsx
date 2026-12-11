@@ -134,8 +134,8 @@ export default function Welcome() {
                         <DialogHeader>
                             <DialogTitle>Try the KairoScan Live Demo</DialogTitle>
                             <DialogDescription>
-                                Pick a role to explore right away. Sample data automatically resets every{' '}
-                                {demoResetHours} {demoResetHours === 1 ? 'hour' : 'hours'} — please do not enter real personal data.
+                                Pick a role to explore right away. This is a shared public sandbox visible to other demo visitors and resets every{' '}
+                                {demoResetHours} {demoResetHours === 1 ? 'hour' : 'hours'} &mdash; please use fake sample data only and never enter real personal or payment information.
                             </DialogDescription>
                         </DialogHeader>
 

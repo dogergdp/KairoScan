@@ -36,8 +36,8 @@ export default function AppSidebarLayout({
             <AppContent variant="sidebar" className="overflow-x-hidden">
                 {demoEnabled && (
                     <div className="bg-amber-500/15 px-4 py-2 text-center text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
-                        Live Demo Mode &mdash; sample data resets automatically every {demoResetHours}{' '}
-                        {demoResetHours === 1 ? 'hour' : 'hours'}. Shared demo credentials are read-only.
+                        Live Demo Mode &mdash; shared public sandbox visible to other visitors. Do not enter real personal or payment information; sample data resets every {demoResetHours}{' '}
+                        {demoResetHours === 1 ? 'hour' : 'hours'}.
                     </div>
                 )}
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />

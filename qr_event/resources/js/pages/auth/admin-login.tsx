@@ -245,8 +245,9 @@ export default function AdminLogin() {
                                     {demoBusy === 'scanner' ? 'Signing in...' : 'Demo Scanner'}
                                 </Button>
                             </div>
-                            <p className="text-center text-[11px] text-muted-foreground">
-                                Sample data resets automatically every {demoMode.resetHours ?? 2} hours.
+                            <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+                                Shared public sandbox &mdash; do not enter real personal or payment info. Sample data resets automatically every {demoMode.resetHours ?? 2}{' '}
+                                {(demoMode.resetHours ?? 2) === 1 ? 'hour' : 'hours'}.
                             </p>
                         </div>
                     )}

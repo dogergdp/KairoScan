@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Calendar, Clock, MapPin, Ticket } from 'lucide-react';
 import { BackButton } from '@/components/back-button';
 import InputError from '@/components/input-error';
@@ -31,6 +31,12 @@ export default function TicketRegister({
     isWalkIn?: boolean;
     qrToken?: string | null;
 }) {
+    const pageProps = usePage().props as {
+        demoMode?: { enabled?: boolean; resetHours?: number };
+    };
+    const isDemoEnabled = Boolean(pageProps.demoMode?.enabled);
+    const demoResetHours = pageProps.demoMode?.resetHours ?? 2;
+
     const { data, setData, post, processing, errors } = useForm({
         first_name: '',
         last_name: '',
@@ -120,6 +126,13 @@ export default function TicketRegister({
                             </div>
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-4">
+                                {isDemoEnabled && (
+                                    <div className="rounded-2xl bg-amber-500/15 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                                        <strong className="font-semibold">Shared Demo Sandbox:</strong>{' '}
+                                        Details entered here may be visible to other demo visitors and reset automatically every{' '}
+                                        {demoResetHours} {demoResetHours === 1 ? 'hour' : 'hours'}. Please use fake/sample info only.
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="grid gap-1.5">
                                         <Label htmlFor="first_name">First Name *</Label>

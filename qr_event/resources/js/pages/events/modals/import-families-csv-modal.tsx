@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +23,11 @@ export default function ImportFamiliesCsvModal({
     event,
     onClose,
 }: ImportGuestsCsvModalProps) {
+    const pageProps = usePage().props as {
+        demoMode?: { enabled?: boolean; resetHours?: number };
+    };
+    const isDemoEnabled = Boolean(pageProps.demoMode?.enabled);
+
     const [file, setFile] = useState<File | null>(null);
     const [organizerConsentConfirmed, setOrganizerConsentConfirmed] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
@@ -90,6 +96,12 @@ export default function ImportFamiliesCsvModal({
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {isDemoEnabled && (
+                        <div className="rounded-2xl bg-amber-500/15 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                            <strong className="font-semibold">Shared Demo Sandbox:</strong>{' '}
+                            Do not upload real guest lists or real personal contact details. Imported rows are visible to other demo visitors until the next automatic reset.
+                        </div>
+                    )}
                     <div className="rounded-2xl bg-muted/50 p-4">
                         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                             CSV Columns (header optional)
