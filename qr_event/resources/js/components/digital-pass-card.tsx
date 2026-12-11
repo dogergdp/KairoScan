@@ -135,13 +135,13 @@ export function DigitalPassCard({
                         <div className="rounded-2xl bg-white p-4 shadow-sm">
                             <QRCodeSVG
                                 value={qrValue}
-                                size={compact ? 168 : 204}
-                                level="H"
-                                marginSize={1}
+                                size={compact ? 184 : 216}
+                                level="Q"
+                                marginSize={2}
                                 imageSettings={{
                                     src: '/images/app-logo.svg',
-                                    height: compact ? 32 : 40,
-                                    width: compact ? 32 : 40,
+                                    height: compact ? 28 : 34,
+                                    width: compact ? 28 : 34,
                                     excavate: true,
                                 }}
                             />
@@ -149,12 +149,12 @@ export function DigitalPassCard({
                                 <QRCodeCanvas
                                     value={qrValue}
                                     size={520}
-                                    level="H"
-                                    marginSize={2}
+                                    level="Q"
+                                    marginSize={3}
                                     imageSettings={{
                                         src: '/images/app-logo.svg',
-                                        height: 96,
-                                        width: 96,
+                                        height: 76,
+                                        width: 76,
                                         excavate: true,
                                     }}
                                     className="pointer-events-none fixed -left-[9999px] top-0 opacity-0"

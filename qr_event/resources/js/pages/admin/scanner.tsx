@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import { useCallback, useRef, useState } from 'react';
+import { LiveQrCamera } from '@/components/live-qr-camera';
 import {
     AlertTriangle,
     Ban,
@@ -72,8 +72,22 @@ interface ScannerPageProps {
     };
 }
 
-const getCsrfToken = () =>
-    document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+const getCsrfHeaders = (): Record<string, string> => {
+    const cookieMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+    if (cookieMatch?.[1]) {
+        return {
+            'X-XSRF-TOKEN': decodeURIComponent(cookieMatch[1]),
+            'X-Requested-With': 'XMLHttpRequest',
+        };
+    }
+
+    const metaToken =
+        document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+    return {
+        'X-CSRF-TOKEN': metaToken,
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+};
 
 export default function AdminScanner({
     events = [],
@@ -115,7 +129,6 @@ export default function AdminScanner({
     const [paymentAmount, setPaymentAmount] = useState('0');
     const [paymentType, setPaymentType] = useState('cash');
 
-    const scannerRef = useRef<any>(null);
     const lastScannedRef = useRef<string>('');
 
     const decipherPayload = useCallback(
@@ -132,20 +145,25 @@ export default function AdminScanner({
                     headers: {
                         'Content-Type': 'application/json',
                         Accept: 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
+                        ...getCsrfHeaders(),
                     },
+                    credentials: 'same-origin',
                     body: JSON.stringify({
                         payload,
                         event_id: selectedEventId ? Number(selectedEventId) : null,
                     }),
                 });
 
-                const json = await res.json();
+                const json = await res.json().catch(() => ({}));
 
                 if (!res.ok || !json.found) {
                     setScannedResult(null);
-                    setErrorMsg(json.message || 'Could not decipher QR ticket.');
-                    toast.error(json.message || 'Invalid QR ticket');
+                    const msg =
+                        res.status === 419
+                            ? 'Session expired. Please refresh the page and try scanning again.'
+                            : json.message || 'Could not decipher QR ticket.';
+                    setErrorMsg(msg);
+                    toast.error(msg);
                     return;
                 }
 
@@ -166,47 +184,16 @@ export default function AdminScanner({
         [selectedEventId],
     );
 
-    useEffect(() => {
-        if (!cameraActive) {
-            if (scannerRef.current) {
-                scannerRef.current.clear?.().catch(() => {});
-                scannerRef.current = null;
-            }
-            return;
-        }
-
-        const scanner = new Html5QrcodeScanner(
-            'admin-qr-reader',
-            {
-                fps: 10,
-                qrbox: { width: 250, height: 250 },
-                rememberLastUsedCamera: true,
-                aspectRatio: 1.0,
-                videoConstraints: { facingMode: { ideal: 'environment' } },
-            },
-            false,
-        );
-
-        scanner.render(
-            (decodedText: string) => {
-                const cleaned = decodedText.trim();
-                if (cleaned === lastScannedRef.current) return;
-                lastScannedRef.current = cleaned;
-                setCameraActive(false);
-                decipherPayload(cleaned);
-            },
-            () => {
-                // Ignore frame decode errors while scanning
-            },
-        );
-
-        scannerRef.current = scanner;
-
-        return () => {
-            scanner.clear?.().catch(() => {});
-            scannerRef.current = null;
-        };
-    }, [cameraActive, decipherPayload]);
+    const handleCameraScan = useCallback(
+        (decodedText: string) => {
+            const cleaned = decodedText.trim();
+            if (!cleaned || cleaned === lastScannedRef.current) return;
+            lastScannedRef.current = cleaned;
+            setCameraActive(false);
+            decipherPayload(cleaned);
+        },
+        [decipherPayload],
+    );
 
     const handleManualSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -225,8 +212,9 @@ export default function AdminScanner({
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    ...getCsrfHeaders(),
                 },
+                credentials: 'same-origin',
                 body: JSON.stringify({
                     is_attended: true,
                     mark_paid: markPaidToo,
@@ -263,8 +251,9 @@ export default function AdminScanner({
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    ...getCsrfHeaders(),
                 },
+                credentials: 'same-origin',
                 body: JSON.stringify({
                     is_paid: true,
                     amount_paid: Number(paymentAmount || 0),
@@ -351,9 +340,9 @@ export default function AdminScanner({
                                     </Button>
                                 ) : (
                                     <div className="space-y-2">
-                                        <div
-                                            id="admin-qr-reader"
-                                            className="overflow-hidden rounded-lg border border-border bg-black/5"
+                                        <LiveQrCamera
+                                            active={cameraActive}
+                                            onScan={handleCameraScan}
                                         />
                                         <Button
                                             type="button"

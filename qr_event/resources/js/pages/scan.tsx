@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import { useCallback, useState } from 'react';
 import { ArrowLeft, KeyRound, Moon, QrCode, RefreshCw, Sun } from 'lucide-react';
+import { LiveQrCamera } from '@/components/live-qr-camera';
 import { PasscodeOtpInput } from '@/components/passcode-otp-input';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -9,12 +9,10 @@ import { useAppearance } from '@/hooks/use-appearance';
 type ScanTab = 'scan' | 'code';
 
 export default function ScanPage() {
-    const scannerRef = useRef<Html5QrcodeScanner | null>(null);
-    const hasScannedRef = useRef(false);
     const [activeTab, setActiveTab] = useState<ScanTab>('scan');
     const [scannerKey, setScannerKey] = useState(0);
     const [redirecting, setRedirecting] = useState(false);
-    const [cameraError, setCameraError] = useState<string | null>(null);
+    const [scanHint, setScanHint] = useState<string | null>(null);
     const { resolvedAppearance, updateAppearance } = useAppearance();
 
     const { data, setData, post, processing, errors } = useForm({
@@ -29,6 +27,7 @@ export default function ScanPage() {
         const trimmed = decodedText.trim();
         if (!trimmed) return;
 
+        setScanHint(null);
         setRedirecting(true);
 
         if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
@@ -37,6 +36,7 @@ export default function ScanPage() {
                 if (
                     parsed.origin === window.location.origin ||
                     parsed.pathname.startsWith('/qr/') ||
+                    parsed.pathname.startsWith('/pass/') ||
                     parsed.pathname.startsWith('/ticket/') ||
                     parsed.pathname.startsWith('/events/')
                 ) {
@@ -48,10 +48,23 @@ export default function ScanPage() {
             }
         } else if (
             trimmed.startsWith('/qr/') ||
+            trimmed.startsWith('/pass/') ||
             trimmed.startsWith('/ticket/') ||
             trimmed.startsWith('/events/')
         ) {
             router.visit(trimmed);
+            return;
+        }
+
+        // Friendly guidance if a guest scans a staff-only encrypted digital pass QR here
+        if (
+            trimmed.startsWith('EVQR1:') ||
+            (trimmed.length >= 40 && /^[A-Za-z0-9\-_=]+$/.test(trimmed))
+        ) {
+            setRedirecting(false);
+            setScanHint(
+                'That is a staff-only digital pass QR. Show it to event staff at the entrance — or switch to Enter Code to open your pass.',
+            );
             return;
         }
 
@@ -66,82 +79,9 @@ export default function ScanPage() {
         );
     }, []);
 
-    useEffect(() => {
-        if (activeTab !== 'scan') {
-            if (scannerRef.current) {
-                scannerRef.current.clear().catch(() => {});
-                scannerRef.current = null;
-            }
-            return;
-        }
-
-        hasScannedRef.current = false;
-        let cancelled = false;
-
-        const initScanner = async () => {
-            try {
-                if (navigator.mediaDevices?.getUserMedia) {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' } },
-                    });
-                    stream.getTracks().forEach((track) => track.stop());
-                }
-
-                if (cancelled) return;
-
-                const scanner = new Html5QrcodeScanner(
-                    'kairoscan-qr-reader',
-                    {
-                        fps: 10,
-                        qrbox: { width: 250, height: 250 },
-                        rememberLastUsedCamera: true,
-                        aspectRatio: 1.0,
-                        videoConstraints: { facingMode: { ideal: 'environment' } },
-                    },
-                    false,
-                );
-
-                scanner.render(
-                    (decodedText: string) => {
-                        if (hasScannedRef.current) return;
-                        hasScannedRef.current = true;
-                        scanner.clear().catch(() => {});
-                        handleScannedText(decodedText);
-                    },
-                    () => {
-                        // Ignore normal frame parse misses while scanning
-                    },
-                );
-
-                scannerRef.current = scanner;
-                setCameraError(null);
-            } catch (err: any) {
-                if (cancelled) return;
-                const msg = err?.message || String(err);
-                if (msg.includes('Permission') || msg.includes('NotAllowedError')) {
-                    setCameraError('Camera permission was denied. Allow camera access or switch to Enter Code above.');
-                } else if (msg.includes('NotFoundError')) {
-                    setCameraError('No camera was detected on this device. Switch to Enter Code above.');
-                } else {
-                    setCameraError('Unable to start camera scanner. Try again or switch to Enter Code above.');
-                }
-            }
-        };
-
-        initScanner();
-
-        return () => {
-            cancelled = true;
-            if (scannerRef.current) {
-                scannerRef.current.clear().catch(() => {});
-                scannerRef.current = null;
-            }
-        };
-    }, [activeTab, scannerKey, handleScannedText]);
-
     const handleRetry = () => {
         setRedirecting(false);
-        setCameraError(null);
+        setScanHint(null);
         setScannerKey((k) => k + 1);
     };
 
@@ -241,21 +181,25 @@ export default function ScanPage() {
                                                 QR detected — redirecting...
                                             </p>
                                         </div>
-                                    ) : cameraError ? (
+                                    ) : scanHint ? (
                                         <div className="space-y-3 rounded-2xl bg-background/70 p-6 text-center dark:bg-muted/40">
                                             <p className="text-xs leading-relaxed text-muted-foreground">
-                                                {cameraError}
+                                                {scanHint}
                                             </p>
                                             <div className="flex flex-wrap justify-center gap-2">
-                                                <Button type="button" onClick={handleRetry} size="sm" className="gap-1.5">
+                                                <Button type="button" onClick={handleRetry} size="sm" className="gap-1.5 rounded-full">
                                                     <RefreshCw className="h-3.5 w-3.5" />
-                                                    Try Camera Again
+                                                    Scan Another QR
                                                 </Button>
                                                 <Button
                                                     type="button"
                                                     variant="secondary"
                                                     size="sm"
-                                                    onClick={() => setActiveTab('code')}
+                                                    className="rounded-full"
+                                                    onClick={() => {
+                                                        setScanHint(null);
+                                                        setActiveTab('code');
+                                                    }}
                                                 >
                                                     Enter Code Instead
                                                 </Button>
@@ -263,10 +207,10 @@ export default function ScanPage() {
                                         </div>
                                     ) : (
                                         <>
-                                            <div
+                                            <LiveQrCamera
                                                 key={scannerKey}
-                                                id="kairoscan-qr-reader"
-                                                className="overflow-hidden rounded-2xl bg-background"
+                                                active={activeTab === 'scan' && !redirecting && !scanHint}
+                                                onScan={handleScannedText}
                                             />
                                             {errors.code && (
                                                 <div className="mt-3 text-center">
@@ -275,7 +219,7 @@ export default function ScanPage() {
                                                         variant="secondary"
                                                         size="sm"
                                                         onClick={handleRetry}
-                                                        className="gap-1.5"
+                                                        className="gap-1.5 rounded-full"
                                                     >
                                                         <RefreshCw className="h-3.5 w-3.5" />
                                                         Scan Again

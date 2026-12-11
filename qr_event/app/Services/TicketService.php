@@ -70,20 +70,34 @@ class TicketService
     }
 
     /**
-     * Encrypt an opaque QR payload containing NO passcode and NO readable text/URL.
-     * Standard phone cameras only see a random long string of characters.
+     * Encrypt an ultra-compact opaque QR payload (v3: 33 raw bytes => 44 base64url chars)
+     * containing NO passcode and NO readable text/URL.
+     * Much less dense than legacy double-base64 payloads so phone & laptop cameras scan it instantly.
      * Only this application's Admin / Scanner universal scanner can decipher it.
      */
     public static function encryptQrPayload(Attendee $attendee): string
     {
-        $payload = json_encode([
-            'v' => 2,
-            'id' => $attendee->id,
-            'eid' => $attendee->event_id,
-            'sig' => self::qrSignature($attendee),
-        ], JSON_THROW_ON_ERROR);
+        $secret = (string) config('app.key');
+        $plain = pack('NN', (int) $attendee->id, (int) $attendee->event_id);
+        $nonce = substr(
+            hash_hmac(
+                'sha256',
+                "krs3-nonce|{$attendee->id}|{$attendee->event_id}|".($attendee->created_at?->timestamp ?? 0),
+                $secret,
+                true,
+            ),
+            0,
+            8,
+        );
+        $keystream = substr(hash_hmac('sha256', 'krs3-enc|'.$nonce, $secret, true), 0, 8);
+        $cipher = $plain ^ $keystream;
+        $mac = substr(
+            hash_hmac('sha256', "\x03".$nonce.$cipher.self::qrSignature($attendee), $secret, true),
+            0,
+            16,
+        );
 
-        return rtrim(strtr(base64_encode(Crypt::encryptString($payload)), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode("\x03".$nonce.$cipher.$mac), '+/', '-_'), '=');
     }
 
     /**
@@ -97,7 +111,8 @@ class TicketService
             return true;
         }
 
-        return strlen($trimmed) >= 64 && preg_match('/^[A-Za-z0-9\-_=]+$/', $trimmed) === 1;
+        // v3 compact payload is 44 base64url chars; legacy v2 payload is 64+ chars
+        return strlen($trimmed) >= 40 && preg_match('/^[A-Za-z0-9\-_=]+$/', $trimmed) === 1;
     }
 
     /**
@@ -113,13 +128,50 @@ class TicketService
             return null;
         }
 
-        // 1. Opaque encrypted QR pass payload (v2 base64url ciphertext — NO passcode inside)
+        // 1. Opaque encrypted QR pass payload (v3 compact binary OR legacy v2 ciphertext — NO passcode inside)
         if ($allowEncryptedQr && self::looksLikeEncryptedQr($trimmed) && ! str_starts_with($trimmed, self::QR_PREFIX)) {
-            $decodedCipher = self::base64UrlDecode($trimmed);
+            $decodedBytes = self::base64UrlDecode($trimmed);
 
-            if ($decodedCipher !== null) {
+            // 1a. v3 compact 33-byte authenticated encrypted payload
+            if ($decodedBytes !== null && strlen($decodedBytes) === 33 && ord($decodedBytes[0]) === 3) {
+                $secret = (string) config('app.key');
+                $nonce = substr($decodedBytes, 1, 8);
+                $cipher = substr($decodedBytes, 9, 8);
+                $mac = substr($decodedBytes, 17, 16);
+
+                $keystream = substr(hash_hmac('sha256', 'krs3-enc|'.$nonce, $secret, true), 0, 8);
+                $plain = $cipher ^ $keystream;
+                $unpacked = unpack('Nid/Neid', $plain);
+
+                if (is_array($unpacked) && ! empty($unpacked['id']) && ! empty($unpacked['eid'])) {
+                    $attendee = Attendee::query()
+                        ->with('event')
+                        ->where('id', (int) $unpacked['id'])
+                        ->where('event_id', (int) $unpacked['eid'])
+                        ->first();
+
+                    if ($attendee) {
+                        $expectedMac = substr(
+                            hash_hmac('sha256', "\x03".$nonce.$cipher.self::qrSignature($attendee), $secret, true),
+                            0,
+                            16,
+                        );
+
+                        if (hash_equals($expectedMac, $mac)) {
+                            return [
+                                'attendee' => $attendee,
+                                'source' => 'encrypted_qr',
+                                'expired' => $attendee->isTicketExpired() || (bool) $attendee->event?->is_finished,
+                            ];
+                        }
+                    }
+                }
+            }
+
+            // 1b. Legacy v2 base64url Crypt::encryptString JSON payload
+            if ($decodedBytes !== null) {
                 try {
-                    $json = Crypt::decryptString($decodedCipher);
+                    $json = Crypt::decryptString($decodedBytes);
                     $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
                 } catch (\Throwable) {
                     $data = null;
