@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Build PHP vendor dependencies & Vite/Wayfinder frontend assets
 # -----------------------------------------------------------------------------
-FROM php:8.3-fpm-alpine AS builder
+FROM php:8.4-fpm-alpine AS builder
 
 WORKDIR /var/www/html
 
@@ -56,8 +56,8 @@ COPY . .
 
 # Prepare writable directories and generate Wayfinder + Vite production assets
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && php artisan package:discover --ansi \
-    && APP_ENV=production APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= npm run build
+    && DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array SESSION_DRIVER=array php artisan package:discover --ansi \
+    && APP_ENV=production APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array SESSION_DRIVER=array npm run build
 
 # Install a slim standalone node_modules containing only socket.io for runtime
 RUN mkdir -p /socket-runtime \
@@ -68,7 +68,7 @@ RUN mkdir -p /socket-runtime \
 # -----------------------------------------------------------------------------
 # Stage 2: Slim production runtime (Cloud Run, Render, and J2900 VPS ready)
 # -----------------------------------------------------------------------------
-FROM php:8.3-fpm-alpine AS runtime
+FROM php:8.4-fpm-alpine AS runtime
 
 WORKDIR /var/www/html
 
