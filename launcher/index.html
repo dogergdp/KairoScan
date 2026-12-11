@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>KairoScan — Starting Live Demo</title>
+    <link
+        rel="icon"
+        type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128' fill='none'%3E%3Crect width='128' height='128' rx='28' fill='%232563EB'/%3E%3Crect x='24' y='24' width='32' height='32' rx='6' stroke='%23FFFFFF' stroke-width='7'/%3E%3Crect x='35' y='35' width='10' height='10' rx='2' fill='%23FFFFFF'/%3E%3Crect x='72' y='24' width='32' height='32' rx='6' stroke='%23FFFFFF' stroke-width='7'/%3E%3Crect x='83' y='35' width='10' height='10' rx='2' fill='%23FFFFFF'/%3E%3Crect x='24' y='72' width='32' height='32' rx='6' stroke='%23FFFFFF' stroke-width='7'/%3E%3Crect x='35' y='83' width='10' height='10' rx='2' fill='%23FFFFFF'/%3E%3Ccircle cx='88' cy='88' r='19' fill='%23FFFFFF'/%3E%3Cpath d='M79 88.5L85.5 95L98 81.5' stroke='%232563EB' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #fafafa;
+            --card: #ffffff;
+            --border: #e4e4e7;
+            --text: #09090b;
+            --muted: #71717a;
+            --subtle-bg: #f4f4f5;
+            --accent: #09090b;
+            --accent-fg: #fafafa;
+            --brand: #2563eb;
+            --ok: #16a34a;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #09090b;
+                --card: #121215;
+                --border: #27272a;
+                --text: #fafafa;
+                --muted: #a1a1aa;
+                --subtle-bg: #1c1c21;
+                --accent: #fafafa;
+                --accent-fg: #09090b;
+                --brand: #3b82f6;
+                --ok: #22c55e;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px 28px 28px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 220ms ease, transform 220ms ease;
+        }
+
+        .card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 20px;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+        }
+
+        .lead {
+            margin: 0 0 22px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--subtle-bg);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 12%;
+            border-radius: 999px;
+            background: var(--brand);
+            transition: width 450ms ease, background-color 300ms ease;
+        }
+
+        .progress-bar.done {
+            width: 100%;
+            background: var(--ok);
+        }
+
+        .steps {
+            list-style: none;
+            margin: 0 0 22px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--muted);
+            transition: color 200ms ease;
+        }
+
+        .step.active {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .step.done {
+            color: var(--text);
+        }
+
+        .dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 1.5px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .step.active .dot {
+            border-color: var(--brand);
+        }
+
+        .step.active .dot::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--brand);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .step.done .dot {
+            border-color: var(--ok);
+            background: var(--ok);
+        }
+
+        .step.done .dot::after {
+            content: "";
+            width: 5px;
+            height: 9px;
+            border: solid #ffffff;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg) translate(-0.5px, -0.5px);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(0.8);
+                opacity: 0.55;
+            }
+            50% {
+                transform: scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .timer {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .actions {
+            display: none;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .actions.visible {
+            display: flex;
+        }
+
+        .btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            transition: opacity 150ms ease;
+        }
+
+        .btn:hover {
+            opacity: 0.85;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <main id="card" class="card" role="status" aria-live="polite">
+        <div class="brand-row">
+            <svg class="logo" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect width="128" height="128" rx="28" fill="#2563EB" />
+                <rect x="24" y="24" width="32" height="32" rx="6" stroke="#FFFFFF" stroke-width="7" />
+                <rect x="35" y="35" width="10" height="10" rx="2" fill="#FFFFFF" />
+                <rect x="72" y="24" width="32" height="32" rx="6" stroke="#FFFFFF" stroke-width="7" />
+                <rect x="83" y="35" width="10" height="10" rx="2" fill="#FFFFFF" />
+                <rect x="24" y="72" width="32" height="32" rx="6" stroke="#FFFFFF" stroke-width="7" />
+                <rect x="35" y="83" width="10" height="10" rx="2" fill="#FFFFFF" />
+                <circle cx="88" cy="88" r="19" fill="#FFFFFF" />
+                <path
+                    d="M79 88.5L85.5 95L98 81.5"
+                    stroke="#2563EB"
+                    stroke-width="6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+            <div>
+                <div class="brand-title">KairoScan</div>
+                <div class="brand-sub">Live Event Check-In Demo</div>
+            </div>
+        </div>
+
+        <h1 id="headline">Activating demo services…</h1>
+        <p id="subtext" class="lead">
+            The demo server pauses when idle to save resources. This usually takes 20–45 seconds on a cold start.
+        </p>
+
+        <div class="progress-track">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <ul class="steps">
+            <li id="stepServer" class="step active">
+                <span class="dot"></span>
+                <span>Starting application server</span>
+            </li>
+            <li id="stepDb" class="step">
+                <span class="dot"></span>
+                <span>Connecting database</span>
+            </li>
+            <li id="stepLaunch" class="step">
+                <span class="dot"></span>
+                <span>Launching KairoScan</span>
+            </li>
+        </ul>
+
+        <div class="meta-row">
+            <span id="statusText">Waiting for server response…</span>
+            <span id="timer" class="timer">0s</span>
+        </div>
+
+        <div id="actions" class="actions">
+            <button id="retryBtn" type="button" class="btn">Retry check</button>
+            <a id="directLink" class="btn btn-primary" href="#">Open directly</a>
+        </div>
+    </main>
+
+    <script>
+        // Update this URL after your first Render deploy (no trailing slash)
+        const TARGET_APP_URL = 'https://kairoscan.onrender.com';
+
+        const HEALTH_ENDPOINT = `${TARGET_APP_URL}/api/health`;
+        const POLL_INTERVAL_MS = 2000;
+        const REQUEST_TIMEOUT_MS = 8000;
+        const SHOW_FALLBACK_AFTER_SEC = 65;
+
+        // Safely preserve optional ?to=/some/path deep links (blocks open redirects)
+        const params = new URLSearchParams(window.location.search);
+        const requestedPath = params.get('to') || '/';
+        const safePath =
+            requestedPath.startsWith('/') && !requestedPath.startsWith('//')
+                ? requestedPath
+                : '/';
+        const destinationUrl = `${TARGET_APP_URL}${safePath}`;
+
+        const card = document.getElementById('card');
+        const headline = document.getElementById('headline');
+        const subtext = document.getElementById('subtext');
+        const progressBar = document.getElementById('progressBar');
+        const stepServer = document.getElementById('stepServer');
+        const stepDb = document.getElementById('stepDb');
+        const stepLaunch = document.getElementById('stepLaunch');
+        const statusText = document.getElementById('statusText');
+        const timerEl = document.getElementById('timer');
+        const actionsEl = document.getElementById('actions');
+        const directLink = document.getElementById('directLink');
+        const retryBtn = document.getElementById('retryBtn');
+
+        directLink.href = destinationUrl;
+
+        const startedAt = Date.now();
+        let finished = false;
+        let pollTimeout = null;
+
+        // Avoid flashing the loading card if the server is already warm and replies fast
+        const revealTimeout = window.setTimeout(() => {
+            if (!finished) {
+                card.classList.add('visible');
+            }
+        }, 350);
+
+        const setStepState = (el, state) => {
+            el.classList.remove('active', 'done');
+            if (state) el.classList.add(state);
+        };
+
+        const timerInterval = window.setInterval(() => {
+            if (finished) return;
+            const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+            timerEl.textContent = `${elapsedSec}s`;
+
+            // Gentle realistic progress creep up to 82% while waiting
+            const creep = Math.min(82, 12 + elapsedSec * 1.6);
+            if (!progressBar.classList.contains('done')) {
+                const current = parseFloat(progressBar.style.width) || 12;
+                progressBar.style.width = `${Math.max(current, creep)}%`;
+            }
+
+            if (elapsedSec >= SHOW_FALLBACK_AFTER_SEC) {
+                actionsEl.classList.add('visible');
+                statusText.textContent = 'Taking longer than usual — still waking up…';
+            }
+        }, 1000);
+
+        async function checkHealth() {
+            if (finished) return;
+
+            const controller = new AbortController();
+            const abortTimer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+            try {
+                const res = await fetch(HEALTH_ENDPOINT, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store',
+                    signal: controller.signal,
+                });
+
+                window.clearTimeout(abortTimer);
+
+                const contentType = res.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    const data = await res.json();
+
+                    if (res.ok && data.status === 'ok') {
+                        finished = true;
+                        window.clearTimeout(revealTimeout);
+                        window.clearInterval(timerInterval);
+
+                        // If card isn't shown yet (server was already warm), redirect immediately
+                        if (!card.classList.contains('visible')) {
+                            window.location.replace(destinationUrl);
+                            return;
+                        }
+
+                        setStepState(stepServer, 'done');
+                        setStepState(stepDb, 'done');
+                        setStepState(stepLaunch, 'done');
+                        progressBar.classList.add('done');
+                        headline.textContent = 'Services are live';
+                        subtext.textContent = 'Redirecting you into KairoScan now…';
+                        statusText.textContent = 'Ready';
+
+                        window.setTimeout(() => {
+                            window.location.replace(destinationUrl);
+                        }, 320);
+                        return;
+                    }
+
+                    if (data.status === 'warming') {
+                        card.classList.add('visible');
+                        setStepState(stepServer, 'done');
+                        setStepState(stepDb, 'active');
+                        progressBar.style.width = '72%';
+                        statusText.textContent = 'App is up — waking database…';
+                    }
+                } else {
+                    // Render is serving its transitional HTML wake-up page
+                    card.classList.add('visible');
+                    statusText.textContent = 'Booting container on Render…';
+                }
+            } catch {
+                window.clearTimeout(abortTimer);
+                card.classList.add('visible');
+                const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+                statusText.textContent =
+                    elapsedSec < 10
+                        ? 'Sending wake signal…'
+                        : 'Container starting up…';
+            }
+
+            if (!finished) {
+                pollTimeout = window.setTimeout(checkHealth, POLL_INTERVAL_MS);
+            }
+        }
+
+        retryBtn.addEventListener('click', () => {
+            window.clearTimeout(pollTimeout);
+            statusText.textContent = 'Retrying connection…';
+            checkHealth();
+        });
+
+        checkHealth();
+    </script>
+</body>
+</html>

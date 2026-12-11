@@ -22,6 +22,13 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force
 fi
 
+if [ "${SEED_IF_EMPTY:-false}" = "true" ]; then
+    USER_COUNT=$(php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::count();' 2>/dev/null || echo "1")
+    if [ "${USER_COUNT}" = "0" ]; then
+        php artisan db:seed --force
+    fi
+fi
+
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
